@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Face Analysis Studio - Advanced Facial Recognition</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 1s ease-in;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .content-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .video-container, .canvas-container {
+            position: relative;
+            background: #f8f9fa;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        video, canvas {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            display: block;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .stats-panel {
+            grid-column: 1 / -1;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #333;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .expression-bar {
+            margin-top: 10px;
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .expression-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .feature-toggles {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .toggle-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .toggle-item label {
+            color: #333;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .snapshot-gallery {
+            grid-column: 1 / -1;
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .snapshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .snapshot-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .snapshot-item:hover {
+            transform: scale(1.05);
+        }
+
+        .snapshot-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .snapshot-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .content-area {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        .info-panel {
+            grid-column: 1 / -1;
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+
+        .error-message {
+            grid-column: 1 / -1;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #721c24;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h2>Loading AI Models...</h2>
+            <p>This may take a few seconds</p>
+        </div>
+    </div>
+
+    <div class="header">
+        <h1>🤖 AI Face Analysis Studio</h1>
+        <p>Advanced Facial Recognition with Real-time Analysis</p>
+    </div>
+
+    <div class="main-container">
+        <div class="info-panel">
+            <strong>📸 Instructions:</strong> Allow camera access when prompted. The AI will analyze faces in real-time, detecting expressions, age, gender, and facial landmarks. Try different expressions and poses!
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary">Start Camera</button>
+            <button id="stopBtn" class="btn btn-secondary" disabled>Stop Camera</button>
+            <button id="snapshotBtn" class="btn btn-success" disabled>Take Snapshot</button>
+            <button id="clearBtn" class="btn btn-secondary" disabled>Clear Snapshots</button>
+        </div>
+
+        <div class="feature-toggles">
+            <div class="toggle-item">
+                <input type="checkbox" id="toggleDetection" checked>
+                <label for="toggleDetection">Face Detection</label>
+            </div>
+            <div class="toggle-item">
+                <input type="checkbox" id="toggleLandmarks" checked>
+                <label for="toggleLandmarks">Landmarks</label>
+            </div>
+            <div class="toggle-item">
+                <input type="checkbox" id="toggleExpressions" checked>
+                <label for="toggleExpressions">Expressions</label>
+            </div>
+            <div class="toggle-item">
+                <input type="checkbox" id="toggleAge" checked>
+                <label for="toggleAge">Age/Gender</label>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="video-container">
+                <div class="section-title">📹 Live Camera Feed</div>
+                <video id="video" autoplay muted></video>
+                <canvas id="overlay"></canvas>
+            </div>
+
+            <div class="canvas-container">
+                <div class="section-title">🎨 AI Detection Overlay</div>
+                <canvas id="detection"></canvas>
+            </div>
+
+            <div class="stats-panel">
+                <div class="section-title">📊 Real-time Analysis</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Faces Detected</div>
+                        <div class="stat-value" id="faceCount">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Dominant Expression</div>
+                        <div class="stat-value" id="dominantExpression">-</div>
+                        <div class="expression-bar">
+                            <div class="expression-fill" id="expressionBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Estimated Age</div>
+                        <div class="stat-value" id="estimatedAge">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Gender</div>
+                        <div class="stat-value" id="detectedGender">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Confidence</div>
+                        <div class="stat-value" id="confidenceScore">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Processing FPS</div>
+                        <div class="stat-value" id="fpsCounter">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="snapshot-gallery" id="snapshotGallery">
+                <div class="section-title">📸 Captured Snapshots</div>
+                <div class="snapshot-grid" id="snapshotGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let video, canvas, displayCanvas, isVideoPlaying = false;
+        let detectionInterval;
+        let snapshots = [];
+        let frameCount = 0;
+        let lastTime = performance.now();
+
+        // Feature toggles
+        const features = {
+            detection: true,
+            landmarks: true,
+            expressions: true,
+            ageGender: true
+        };
+
+        // Initialize elements
+        async function init() {
+            video = document.getElementById('video');
+            canvas = document.getElementById('overlay');
+            displayCanvas = document.getElementById('detection');
+            
+            // Set canvas sizes
+            canvas.width = 640;
+            canvas.height = 480;
+            displayCanvas.width = 640;
+            displayCanvas.height = 480;
+
+            // Load models
+            try {
+                await loadModels();
+                document.getElementById('loadingOverlay').style.display = 'none';
+            } catch (error) {
+                showError('Failed to load AI models. Please refresh the page.');
+                console.error('Model loading error:', error);
+            }
+
+            // Setup event listeners
+            setupEventListeners();
+        }
+
+        async function loadModels() {
+            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights';
+            
+            await Promise.all([
+                faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+                faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL),
+                faceapi.nets.ageGenderNet.loadFromUri(MODEL_URL)
+            ]);
+        }
+
+        function setupEventListeners() {
+            document.getElementById('startBtn').addEventListener('click', startVideo);
+            document.getElementById('stopBtn').addEventListener('click', stopVideo);
+            document.getElementById('snapshotBtn').addEventListener('click', takeSnapshot);
+            document.getElementById('clearBtn').addEventListener('click', clearSnapshots);
+
+            // Feature toggles
+            document.getElementById('toggleDetection').addEventListener('change', (e) => {
+                features.detection = e.target.checked;
+            });
+            document.getElementById('toggleLandmarks').addEventListener('change', (e) => {
+                features.landmarks = e.target.checked;
+            });
+            document.getElementById('toggleExpressions').addEventListener('change', (e) => {
+                features.expressions = e.target.checked;
+            });
+            document.getElementById('toggleAge').addEventListener('change', (e) => {
+                features.ageGender = e.target.checked;
+            });
+        }
+
+        async function startVideo() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = stream;
+                video.play();
+                
+                video.addEventListener('playing', () => {
+                    isVideoPlaying = true;
+                    updateButtonStates(true);
+                    startDetection();
+                });
+            } catch (error) {
+                showError('Camera access denied. Please allow camera access to use this application.');
+                console.error('Camera error:', error);
+            }
+        }
+
+        function stopVideo() {
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            
+            isVideoPlaying = false;
+            updateButtonStates(false);
+            clearInterval(detectionInterval);
+            clearCanvases();
+            resetStats();
+        }
+
+        function startDetection() {
+            detectionInterval = setInterval(async () => {
+                if (isVideoPlaying && video.readyState === 4) {
+                    await detectFaces();
+                    updateFPS();
+                }
+            }, 100); // Run detection every 100ms
+        }
+
+        async function detectFaces() {
+            const detections = await faceapi.detectAllFaces(
+                video, 
+                new faceapi.TinyFaceDetectorOptions()
+            )
+            .withFaceLandmarks()
+            .withFaceExpressions()
+            .withAgeAndGender();
+
+            // Clear canvases
+            clearCanvases();
+
+            // Draw on display canvas
+            const displayCtx = displayCanvas.getContext('2d');
+            displayCtx.drawImage(video, 0, 0, displayCanvas.width, displayCanvas.height);
+
+            // Update face count
+            document.getElementById('faceCount').textContent = detections.length;
+
+            if (detections.length > 0) {
+                const resizedDetections = faceapi.resizeResults(detections, {
+                    width: displayCanvas.width,
+                    height: displayCanvas.height
+                });
+
+                // Draw detections
+                if (features.detection) {
+                    faceapi.draw.drawDetections(displayCanvas, resizedDetections);
+                }
+                
+                if (features.landmarks) {
+                    faceapi.draw.drawFaceLandmarks(displayCanvas, resizedDetections);
+                }
+                
+                if (features.expressions) {
+                    faceapi.draw.drawFaceExpressions(displayCanvas, resizedDetections);
+                }
+
+                // Update stats for the first detected face
+                const firstFace = resizedDetections[0];
+                updateStats(firstFace);
+
+                // Draw age and gender labels
+                if (features.ageGender) {
+                    resizedDetections.forEach(detection => {
+                        const { age, gender, genderProbability } = detection;
+                        const { x, y, width, height } = detection.detection.box;
+                        
+                        displayCtx.fillStyle = 'rgba(102, 126, 234, 0.8)';
+                        displayCtx.fillRect(x, y - 30, width, 25);
+                        
+                        displayCtx.fillStyle = 'white';
+                        displayCtx.font = '14px Arial';
+                        displayCtx.fillText(
+                            `${Math.round(age)} years, ${gender} (${Math.round(genderProbability * 100)}%)`,
+                            x + 5,
+                            y - 10
+                        );
+                    });
+                }
+            } else {
+                resetStats();
+            }
+        }
+
+        function updateStats(detection) {
+            if (!detection) return;
+
+            // Expressions
+            if (detection.expressions) {
+                const expressions = detection.expressions;
+                const sortedExpressions = Object.entries(expressions)
+                    .sort(([,a], [,b]) => b - a);
+                
+                const [dominantExpression, confidence] = sortedExpressions[0];
+                
+                document.getElementById('dominantExpression').textContent = 
+                    dominantExpression.charAt(0).toUpperCase() + dominantExpression.slice(1);
+                document.getElementById('expressionBar').style.width = 
+                    `${Math.round(confidence * 100)}%`;
+                document.getElementById('confidenceScore').textContent = 
+                    `${Math.round(confidence * 100)}%`;
+            }
+
+            // Age and Gender
+            if (detection.age) {
+                document.getElementById('estimatedAge').textContent = 
+                    `${Math.round(detection.age)} years`;
+            }
+            
+            if (detection.gender) {
+                const genderText = detection.gender.charAt(0).toUpperCase() + 
+                    detection.gender.slice(1);
+                const probability = Math.round(detection.genderProbability * 100);
+                document.getElementById('detectedGender').textContent = 
+                    `${genderText} (${probability}%)`;
+            }
+        }
+
+        function resetStats() {
+            document.getElementById('faceCount').textContent = '0';
+            document.getElementById('dominantExpression').textContent = '-';
+            document.getElementById('expressionBar').style.width = '0%';
+            document.getElementById('estimatedAge').textContent = '-';
+            document.getElementById('detectedGender').textContent = '-';
+            document.getElementById('confidenceScore').textContent = '-';
+        }
+
+        function updateFPS() {
+            frameCount++;
+            const currentTime = performance.now();
+            const deltaTime = currentTime - lastTime;
+            
+            if (deltaTime >= 1000) {
+                const fps = Math.round((frameCount * 1000) / deltaTime);
+                document.getElementById('fpsCounter').textContent = fps;
+                frameCount = 0;
+                lastTime = currentTime;
+            }
+        }
+
+        function takeSnapshot() {
+            if (!isVideoPlaying) return;
+
+            const snapshotCanvas = document.createElement('canvas');
+            snapshotCanvas.width = displayCanvas.width;
+            snapshotCanvas.height = displayCanvas.height;
+            const ctx = snapshotCanvas.getContext('2d');
+            ctx.drawImage(displayCanvas, 0, 0);
+
+            const timestamp = new Date().toLocaleString();
+            const dataUrl = snapshotCanvas.toDataURL('image/png');
+            
+            snapshots.push({
+                image: dataUrl,
+                timestamp: timestamp,
+                stats: {
+                    faces: document.getElementById('faceCount').textContent,
+                    expression: document.getElementById('dominantExpression').textContent,
+                    age: document.getElementById('estimatedAge').textContent
+                }
+            });
+
+            displaySnapshots();
+            
+            // Show snapshot gallery
+            document.getElementById('snapshotGallery').style.display = 'block';
+            document.getElementById('clearBtn').disabled = false;
+
+            // Visual feedback
+            flashEffect();
+        }
+
+        function displaySnapshots() {
+            const grid = document.getElementById('snapshotGrid');
+            grid.innerHTML = '';
+
+            snapshots.forEach((snapshot, index) => {
+                const item = document.createElement('div');
+                item.className = 'snapshot-item';
+                item.innerHTML = `
+                    <img src="${snapshot.image}" alt="Snapshot ${index + 1}">
+                    <div class="snapshot-info">
+                        ${snapshot.timestamp}<br>
+                        Faces: ${snapshot.stats.faces} | ${snapshot.stats.expression}
+                    </div>
+                `;
+                grid.appendChild(item);
+            });
+        }
+
+        function clearSnapshots() {
+            snapshots = [];
+            document.getElementById('snapshotGrid').innerHTML = '';
+            document.getElementById('snapshotGallery').style.display = 'none';
+            document.getElementById('clearBtn').disabled = true;
+        }
+
+        function flashEffect() {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: white;
+                pointer-events: none;
+                z-index: 9999;
+                opacity: 0.8;
+            `;
+            document.body.appendChild(overlay);
+            
+            setTimeout(() => {
+                overlay.style.transition = 'opacity 0.3s';
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.remove(), 300);
+            }, 100);
+        }
+
+        function clearCanvases() {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function updateButtonStates(isPlaying) {
+            document.getElementById('startBtn').disabled = isPlaying;
+            document.getElementById('stopBtn').disabled = !isPlaying;
+            document.getElementById('snapshotBtn').disabled = !isPlaying;
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            setTimeout(() => {
+                errorEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
